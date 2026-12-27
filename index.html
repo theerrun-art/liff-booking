@@ -42,6 +42,33 @@
     const LIFF_ID = '2013455914-QhEWOCbI';
     const GAS_WEBAPP_URL = 'https://script.google.com/macros/s/AKfycbwOJh4rl_d0xbwuqbOdSwu3NlTznOCXnlzoeaBenyvqMX8UD8th2JsKgN7JG9CSc7nO/exec';
 
+    function extractPageParam_() {
+      const searchParams = new URLSearchParams(window.location.search);
+      let page = (searchParams.get('page') || '').trim();
+
+      if (!page) {
+        const liffState = searchParams.get('liff.state') || '';
+        if (liffState) {
+          const normalized = liffState.startsWith('?') ? liffState : ('?' + liffState.replace(/^\//, ''));
+          const stateParams = new URLSearchParams(normalized);
+          page = (stateParams.get('page') || '').trim();
+        }
+      }
+      return page;
+    }
+
+    function buildTargetUrl_(uid) {
+      const targetUrl = new URL(GAS_WEBAPP_URL);
+      const page = extractPageParam_();
+      if (page) {
+        targetUrl.searchParams.set('page', page);
+      }
+      if (uid) {
+        targetUrl.searchParams.set('uid', uid);
+      }
+      return targetUrl.toString();
+    }
+
     async function main() {
       try {
         await liff.init({ liffId: LIFF_ID });
@@ -53,17 +80,11 @@
 
         const profile = await liff.getProfile();
         const uid = profile && profile.userId ? String(profile.userId).trim() : '';
-
-        const sep = GAS_WEBAPP_URL.includes('?') ? '&' : '?';
-        const targetUrl = uid
-          ? `${GAS_WEBAPP_URL}${sep}uid=${encodeURIComponent(uid)}`
-          : GAS_WEBAPP_URL;
-
-        window.location.replace(targetUrl);
+        window.location.replace(buildTargetUrl_(uid));
       } catch (err) {
         document.getElementById('status').textContent = 'เชื่อมต่อไม่สำเร็จ กำลังเปิดหน้าจองคิว...';
         setTimeout(() => {
-          window.location.replace(GAS_WEBAPP_URL);
+          window.location.replace(buildTargetUrl_(''));
         }, 1200);
       }
     }
